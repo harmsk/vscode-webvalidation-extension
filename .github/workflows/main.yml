@@ -9,10 +9,19 @@ on:
 
 jobs:
   build:
+    name: ${{ matrix.os }} (VS Code ${{ matrix.vscode }})
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        vscode: [stable]
+        include:
+          # The minimum version in package.json "engines.vscode"
+          - os: ubuntu-latest
+            vscode: 1.96.0
     runs-on: ${{ matrix.os }}
+    env:
+      VSCODE_TEST_VERSION: ${{ matrix.vscode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

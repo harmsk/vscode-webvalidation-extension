@@ -9,7 +9,7 @@ First release of the maintained fork, published as `harmsk.webvalidator-nu`.
 - Security: TLS certificate verification is no longer disabled when contacting the W3C validator.
 - Security: removed all runtime dependencies (`axios` replaced by the built-in `fetch`; unused `rewire` removed).
 - Validation requests now time out after 30 seconds, and HTTP errors are reported instead of failing silently.
-- Requires VS Code 1.85 or later.
+- Requires VS Code 1.96 or later (needed so validation requests use your proxy settings).
 - Updated toolchain (TypeScript 5, ESLint 10 flat config, `@vscode/test-electron`, `@vscode/vsce`).
 - Fixed diagnostic severity tests that were silently not running.
 - Fix "document is not valid (0 errors)" notification when only hidden infos/warnings were found; hidden messages are no longer counted.

@@ -15,6 +15,8 @@
 
 You can run the test suite: `npm run test`.
 
+To test on a specific VS Code version, e.g. the minimum supported one: `VSCODE_TEST_VERSION=1.96.0 npm test`.
+
 On Linux without a display, use `xvfb-run -a npm test`. If you run it from VS Code's integrated terminal, `unset ELECTRON_RUN_AS_NODE` first.
 
 ## Package and publish
