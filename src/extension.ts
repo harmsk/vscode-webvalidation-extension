@@ -1,60 +1,48 @@
-// The module 'vscode' contains the VS Code extensibility API
 import * as vscode from 'vscode';
-import * as validation from './validation';
-import IssueDiagnostic from './IssueDiagnostic';
-import ValidationStatusBarItem from './ValidationStatusBarItem';
+import { DiagnosticStore } from './diagnostics';
+import { getLog } from './log';
+import { StatusBar } from './statusBar';
+import { CONFIG_SECTION } from './utils';
+import { ValidationController } from './validation';
 
 /**
- * This method is called when the extension is activated
- * The extension is activated on launch or on the very
- * first time the command is executed
- * The main goal of this method is to register all available commands such
- * as "start validation" or "clear diagnostic"
- * @param context
+ * Called when the extension is activated: when an HTML or CSS file is opened,
+ * or when one of its commands is run
  */
 export const activate = (context: vscode.ExtensionContext): void => {
+	const log = getLog();
+	const store = new DiagnosticStore();
+	const statusBar = new StatusBar(store);
+	const controller = new ValidationController(store, statusBar);
 
-	//Creating the buttons in status bar on launch
-	ValidationStatusBarItem.createValidationItems();
-
-	// The commands are defined in the package.json file
-
-	//Subscribe start validation command
 	context.subscriptions.push(
-		vscode.commands.registerCommand('webvalidator.startvalidation', () => {
-			validation.startValidation();
-		})
+		log,
+		store,
+		statusBar,
+		controller,
+
+		vscode.commands.registerCommand('webvalidator-nu.startvalidation', () => controller.validateActiveEditor()),
+
+		vscode.commands.registerCommand('webvalidator-nu.clearvalidation', () => {
+			const document = vscode.window.activeTextEditor?.document;
+			if (document)
+				store.clear(document.uri);
+			else
+				store.clearAll();
+		}),
+
+		// Auto clear: remove the issues of lines that are edited
+		vscode.workspace.onDidChangeTextDocument(event => store.refresh(event.document)),
+
+		vscode.workspace.onDidSaveTextDocument(document => controller.onDidSave(document)),
+
+		vscode.workspace.onDidChangeConfiguration(event => {
+			if (event.affectsConfiguration(`${CONFIG_SECTION}.languages`))
+				statusBar.update();
+		}),
 	);
 
-	//Subscribe clear validation command
-	context.subscriptions.push(
-		vscode.commands.registerCommand('webvalidator.clearvalidation', () => {
-			IssueDiagnostic.clearDiagnostics();
-		})
-	);
-
-	//Subscribe onDidChangeTextDocument (Every time the active text document is modified)
-	context.subscriptions.push(
-		vscode.workspace.onDidChangeTextDocument(() => {
-			IssueDiagnostic.refreshWindowDiagnostics().then(allCleared => {
-				ValidationStatusBarItem.clearValidationItem.updateVisibility(!allCleared);
-			});
-		})
-	);
-
-	//Subscribe onDidChangeActiveTextEditor (Everytime the active window if changed)
-	context.subscriptions.push(
-		vscode.window.onDidChangeActiveTextEditor(() => {
-			ValidationStatusBarItem.updateValidationItemTextVisibility();
-		})
-	);
-
-	// Subscribe onDidSaveTextDocument (Everytime the active document is saved)
-	context.subscriptions.push(
-		vscode.workspace.onDidSaveTextDocument(() => {
-			validation.startValidatationOnSaveHandler();
-		})
-	);
-
-	console.log('W3C web validation extension activated !');
+	log.info('Web Validator (W3C Nu) activated');
 };
+
+export const deactivate = (): void => { /* everything is disposed through context.subscriptions */ };

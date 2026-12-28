@@ -1,6 +1,6 @@
 ## Project setup :
 
-- [Fork](https://github.com/celian-rib/vscode-webvalidation-extension/fork) the project
+- [Fork](https://github.com/harmsk/vscode-webvalidation-extension/fork) the project
 - Install dependencies : `npm i`
 - Create your feature branch
 - Install the eslint vscode extension
@@ -15,6 +15,21 @@
 
 You can run the test suite: `npm run test`.
 
-## More infos
+On Linux without a display, use `xvfb-run -a npm test`. If you run it from VS Code's integrated terminal, `unset ELECTRON_RUN_AS_NODE` first.
 
-Check out project [vsc-extension-guide](./vsc-extension-guide.md)
+## Package and publish
+
+- Build a local `.vsix`: `npm run package`
+- Publish to the VS Code Marketplace: `npm run publish` (requires `npx vsce login harmsk`)
+
+## Code overview
+
+- `src/extension.ts` - activation: creates the objects below and registers commands and events
+- `src/validation.ts` - `ValidationController`: runs validations (one per file at a time) and reports results
+- `src/validator.ts` - the request to the W3C Nu validator, and partial-HTML wrapping
+- `src/diagnostics.ts` - `DiagnosticStore`: the issues of each file, shown as VS Code diagnostics, auto-cleared when their lines are edited
+- `src/statusBar.ts` - the status bar buttons
+- `src/requestErrors.ts` - user-facing messages for request failures
+- `src/utils.ts` - settings helpers and validator position to VS Code range conversion
+
+See also the [VS Code extension API docs](https://code.visualstudio.com/api).

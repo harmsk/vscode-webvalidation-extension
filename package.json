@@ -1,17 +1,21 @@
 {
-	"name": "webvalidator",
-	"displayName": "W3C Web Validator",
-	"description": "Check the validity of your HTML/CSS files in one click",
-	"publisher": "CelianRiboulet",
-	"version": "1.3.1",
+	"name": "webvalidator-nu",
+	"displayName": "Web Validator (W3C Nu)",
+	"description": "Check the validity of your HTML/CSS files in one click using the W3C Nu HTML Checker",
+	"publisher": "harmsk",
+	"version": "2.0.0",
 	"icon": "images/webvalidator.png",
 	"engines": {
-		"vscode": "^1.52.0"
+		"vscode": "^1.85.0"
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/celian-rib/vscode-webvalidation-extension"
+		"url": "https://github.com/harmsk/vscode-webvalidation-extension"
 	},
+	"bugs": {
+		"url": "https://github.com/harmsk/vscode-webvalidation-extension/issues"
+	},
+	"homepage": "https://github.com/harmsk/vscode-webvalidation-extension#readme",
 	"categories": [
 		"Other",
 		"Linters"
@@ -32,40 +36,65 @@
 		"theme": "dark"
 	},
 	"activationEvents": [
-		"onStartupFinished"
+		"onLanguage:html",
+		"onLanguage:css"
 	],
 	"main": "./out/extension.js",
 	"contributes": {
 		"commands": [
 			{
-				"command": "webvalidator.startvalidation",
-				"title": "Start Web validation on this file"
+				"command": "webvalidator-nu.startvalidation",
+				"title": "Validate Current File",
+				"category": "Web Validator",
+				"icon": "$(pass)"
 			},
 			{
-				"command": "webvalidator.clearvalidation",
-				"title": "Clear Web validation issues on file"
+				"command": "webvalidator-nu.clearvalidation",
+				"title": "Clear Validation Issues in Current File",
+				"category": "Web Validator",
+				"icon": "$(notifications-clear)"
 			}
 		],
 		"configuration": [
 			{
-				"title": "W3C Web Validator",
+				"title": "Web Validator (W3C Nu)",
 				"properties": {
-					"webvalidator.validateOnSave": {
+					"webvalidator-nu.languages": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"html",
+								"css"
+							],
+							"enumDescriptions": [
+								"HTML files",
+								"CSS files"
+							]
+						},
+						"uniqueItems": true,
+						"default": [
+							"html",
+							"css"
+						],
+						"markdownDescription": "Languages to validate. Remove `css` to validate only HTML files (CSS inside HTML `<style>` elements and `style` attributes is still checked as part of the HTML)."
+					},
+					"webvalidator-nu.validateOnSave": {
 						"type": "boolean",
 						"default": false,
 						"description": "Start the validation of a compatible file when you save it"
 					},
-					"webvalidator.validationNotification": {
+					"webvalidator-nu.validationNotification": {
 						"type": "boolean",
 						"default": true,
 						"description": "Gain insight into the validation process via a popup window in the lower right corner."
 					},
-					"webvalidator.showInfo": {
+					"webvalidator-nu.showInfo": {
 						"type": "boolean",
 						"default": true,
 						"description": "Set to false to hide info related validation rules (i.e. Trailing slash)"
 					},
-					"webvalidator.showWarning": {
+					"webvalidator-nu.showWarning": {
 						"type": "boolean",
 						"default": true,
 						"description": "Set to false to hide warning related validation rules"
@@ -79,24 +108,23 @@
 		"compile": "tsc -p ./",
 		"watch": "tsc -watch -p ./",
 		"pretest": "npm run compile && npm run lint",
-		"lint": "eslint src --ext ts",
-		"test": "node ./out/test/runTest.js"
+		"lint": "eslint src",
+		"test": "node ./out/test/runTest.js",
+		"package": "vsce package",
+		"publish": "vsce publish"
 	},
 	"devDependencies": {
-		"@types/glob": "^7.1.3",
-		"@types/mocha": "^8.0.4",
-		"@types/node": "^12.11.7",
-		"@types/vscode": "^1.52.0",
-		"@typescript-eslint/eslint-plugin": "^4.15.1",
-		"@typescript-eslint/parser": "^4.15.1",
-		"eslint": "^7.15.0",
-		"glob": "^7.1.6",
-		"mocha": "^10.1.0",
-		"typescript": "^4.1.3",
-		"vscode-test": "^1.4.1"
+		"@eslint/js": "^10.0.1",
+		"@stylistic/eslint-plugin": "^5.10.0",
+		"@types/mocha": "^10.0.10",
+		"@types/node": "^20.19.43",
+		"@types/vscode": "^1.85.0",
+		"@vscode/test-electron": "^3.1.0",
+		"@vscode/vsce": "^4.1.0",
+		"eslint": "^10.14.0",
+		"mocha": "^12.0.3",
+		"typescript": "~5.9",
+		"typescript-eslint": "^8.72.2"
 	},
-	"dependencies": {
-		"axios": "^0.21.2",
-		"rewire": "^6.0.0"
-	}
+	"license": "MIT"
 }

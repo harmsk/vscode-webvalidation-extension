@@ -1,8 +1,39 @@
-# W3C Web validator - Change Log
+# Web Validator (W3C Nu) - Change Log
+
+## [2.0.0] Unreleased
+
+First release of the maintained fork, published as `harmsk.webvalidator-nu`.
+
+- New `webvalidator-nu.languages` setting to choose which file types are validated, e.g. `["html"]` to stop validating CSS files ([celian-rib#44](https://github.com/celian-rib/vscode-webvalidation-extension/issues/44)).
+- **Breaking:** settings and commands renamed from `webvalidator.*` to `webvalidator-nu.*`.
+- Security: TLS certificate verification is no longer disabled when contacting the W3C validator.
+- Security: removed all runtime dependencies (`axios` replaced by the built-in `fetch`; unused `rewire` removed).
+- Validation requests now time out after 30 seconds, and HTTP errors are reported instead of failing silently.
+- Requires VS Code 1.85 or later.
+- Updated toolchain (TypeScript 5, ESLint 10 flat config, `@vscode/test-electron`, `@vscode/vsce`).
+- Fixed diagnostic severity tests that were silently not running.
+- Fix "document is not valid (0 errors)" notification when only hidden infos/warnings were found; hidden messages are no longer counted.
+- Fix W3C warnings being treated as infos (the Nu validator reports them as type `info` with subType `warning`), which made the `showWarning` setting ineffective.
+- When there are no errors but some warnings/infos, a warning notification now says the document is valid instead of showing an error.
+- `validationNotification: false` now also hides the progress popup and request-failure popups; failures are shown in the status bar instead (hover for the reason).
+- Clearer error messages when the W3C validator can't be reached, explaining the likely cause (offline, firewall/proxy, HTTPS interception, timeout, rate limiting, service down, file too large) and what to do. Temporary failures offer a **Retry** button, and technical details are written to a new "Web Validator (W3C Nu)" log in the Output panel.
+- Fix missing closing parenthesis in the validation notification when infos are hidden.
+- Fix issues being highlighted in the wrong place: positions now use the validator's line/column numbers (previously an offset into a text snippet was used as the column, so most highlights were misplaced, and CSS ones often ended up past the end of the line).
+- Issues are now kept per file: validating or editing one file no longer clears or moves the issues of another, and switching files while a validation is running no longer drops or misplaces its results.
+- Validate on save now validates the file that was saved (not the active editor), and a new validation of a file cancels the previous one still in progress.
+- Problems panel shows "W3C Nu" as the source of each issue.
+- The clear button/command clears the issues of the current file.
+- Commands are listed under "Web Validator" in the Command Palette.
+- The extension now activates only when an HTML or CSS file is opened.
+- Fix issues on the last line of a file being cleared when editing anywhere in the document.
+- Fix issue locations in partial HTML files: multi-line issues were highlighted on the wrong lines, leading blank lines shifted every issue, and first-line columns were offset by added indentation.
+- Fix documents with a lowercase `<!doctype html>` being treated as partial HTML (producing bogus "stray doctype" errors).
+- Fix issues reported in the added partial-HTML wrapper being placed at an invalid line 0.
+
 
 ## [1.3.1] July 9th, 2023
 
-- Fix "Illegal argument: character must be non-negative" [#36](https://github.com/celian-rib/vscode-webvalidation-extension/issues/36)
+- Fix "Illegal argument: character must be non-negative" [celian-rib#36](https://github.com/celian-rib/vscode-webvalidation-extension/issues/36)
 - Update dependencies.
 
 ## [1.3.0] February 13th, 2023
@@ -12,12 +43,12 @@
 
 ## [1.2.2] January 22nd, 2022
 
-- Better error messaging while W3C validation service is unavailable [#21](https://github.com/celian-rib/vscode-webvalidation-extension/issues/21)
+- Better error messaging while W3C validation service is unavailable [celian-rib#21](https://github.com/celian-rib/vscode-webvalidation-extension/issues/21)
 
 ## [1.2.1] October 9th, 2021
 
 - Validating on save is no more enabled by default.
-- Fix "An error has occurred" [#19](https://github.com/celian-rib/vscode-webvalidation-extension/issues/19)
+- Fix "An error has occurred" [celian-rib#19](https://github.com/celian-rib/vscode-webvalidation-extension/issues/19)
 
 ## [1.2.0] September 21st, 2021
 

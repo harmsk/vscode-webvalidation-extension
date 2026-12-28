@@ -1,43 +1,75 @@
 import * as vscode from 'vscode';
-import { IMessage } from './ValidationFile';
+import { IMessage } from './validator';
 
 /**
- * Check if a file is valid for the validity (HTML or CSS), if not this methd handle
- * the warning messages in the editor
- * @param document The document to check
- * @return true if the active text editor is a compatible file with the validation.
+ * Prefix used for this extension's settings and command IDs
  */
-export const activeFileIsValid = (document: vscode.TextDocument | undefined, editorWarning = true): boolean => {
+export const CONFIG_SECTION = 'webvalidator-nu';
+
+/**
+ * Languages the W3C validator can check
+ */
+export const SUPPORTED_LANGUAGES = ['html', 'css'];
+
+export const getConfig = (): vscode.WorkspaceConfiguration =>
+	vscode.workspace.getConfiguration(CONFIG_SECTION);
+
+/**
+ * @return the languages the user has enabled for validation (webvalidator-nu.languages)
+ */
+export const getEnabledLanguages = (): string[] => {
+	const configured = getConfig().get<string[]>('languages', SUPPORTED_LANGUAGES);
+	return Array.isArray(configured)
+		? configured.map(l => String(l).toLowerCase()).filter(l => SUPPORTED_LANGUAGES.includes(l))
+		: SUPPORTED_LANGUAGES;
+};
+
+/**
+ * Check if a document can be validated (a supported language that is enabled in the settings)
+ * @param document The document to check
+ * @param showWarning show a warning popup explaining why the document can't be validated
+ */
+export const canValidate = (document: vscode.TextDocument | undefined, showWarning = false): document is vscode.TextDocument => {
 	if (!document) {
-		if (editorWarning) vscode.window.showWarningMessage('Open a supported file first. (CSS/HTML)');
+		if (showWarning) vscode.window.showWarningMessage('Open an HTML or CSS file to validate it.');
 		return false;
 	}
-	const languageID = document.languageId.toUpperCase();
-	if (languageID !== 'HTML' && languageID !== 'CSS') {
-		if (editorWarning) vscode.window.showWarningMessage('Not an HTML or CSS file.');
+	const languageId = document.languageId.toLowerCase();
+	if (!SUPPORTED_LANGUAGES.includes(languageId)) {
+		if (showWarning) vscode.window.showWarningMessage('Only HTML and CSS files can be validated.');
+		return false;
+	}
+	if (!getEnabledLanguages().includes(languageId)) {
+		if (showWarning) {
+			vscode.window.showWarningMessage(
+				`Validation of ${languageId.toUpperCase()} files is turned off in the settings.`,
+				'Open Settings'
+			).then(selection => {
+				if (selection === 'Open Settings')
+					vscode.commands.executeCommand('workbench.action.openSettings', `${CONFIG_SECTION}.languages`);
+			});
+		}
 		return false;
 	}
 	return true;
 };
 
 /**
- * @param message The message from which the range will be created
- * @return the corresponding Range of the given message
+ * Convert the position of a validator message to a VS Code range.
+ * The validator's lines and columns are 1-based and lastColumn is inclusive.
+ * (hiliteStart/hiliteLength are offsets into the `extract` snippet, not line columns.)
+ * @return the range of the message, or the start of the document if the message has no position
  */
 export const getMessageRange = (message: IMessage): vscode.Range => {
-	const startPosition = new vscode.Position((message.firstLine ?? message.lastLine) - 1, Math.max(message.hiliteStart - 1, 0));
-	const stopPosition = new vscode.Position(message.lastLine - 1, message.hiliteStart - 1 + message.hiliteLength);
-	return new vscode.Range(startPosition, stopPosition);
-};
+	if (message.lastLine === undefined)
+		return new vscode.Range(0, 0, 0, 0);
 
-/**
- * @param line the line of the document to check
- * @param document, the document to check
- * @return the corresponding Range of the whole line of the given message from the request
- */
-export const getLineRange = (line: number, document: vscode.TextDocument): vscode.Range | undefined => {
-	if (document.lineCount > line)
-		return document.lineAt(line - 1).range;
-	else
-		return undefined;
+	const startLine = Math.max((message.firstLine ?? message.lastLine) - 1, 0);
+	const endLine = Math.max(message.lastLine - 1, startLine);
+	const endChar = Math.max(message.lastColumn ?? 0, 0);
+	let startChar = Math.max((message.firstColumn ?? message.lastColumn ?? 1) - 1, 0);
+	if (startLine === endLine && startChar > endChar)
+		startChar = endChar;
+
+	return new vscode.Range(startLine, startChar, endLine, endChar);
 };
