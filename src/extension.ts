@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import { DiagnosticStore } from './diagnostics';
+import { LanguageStatus } from './languageStatus';
 import { getLog } from './log';
-import { StatusBar } from './statusBar';
-import { CONFIG_SECTION } from './utils';
+import { CONFIG_SECTION, getEnabledLanguages } from './utils';
 import { ValidationController } from './validation';
 
 /**
@@ -12,35 +12,56 @@ import { ValidationController } from './validation';
 export const activate = (context: vscode.ExtensionContext): void => {
 	const log = getLog();
 	const store = new DiagnosticStore();
-	const statusBar = new StatusBar(store);
-	const controller = new ValidationController(store, statusBar);
+	const status = new LanguageStatus(store);
+	const controller = new ValidationController(store, status);
+
+	// For the "when" clause of the editor title button
+	const updateContext = () => vscode.commands.executeCommand('setContext', `${CONFIG_SECTION}.enabledLanguages`, getEnabledLanguages());
+	updateContext();
 
 	context.subscriptions.push(
 		log,
 		store,
-		statusBar,
+		status,
 		controller,
 
 		vscode.commands.registerCommand('webvalidator-nu.startvalidation', () => controller.validateActiveEditor()),
 
 		vscode.commands.registerCommand('webvalidator-nu.clearvalidation', () => {
 			const document = vscode.window.activeTextEditor?.document;
-			if (document)
+			if (document) {
 				store.clear(document.uri);
-			else
+				status.forgetResult(document.uri);
+			} else {
 				store.clearAll();
+				status.forgetResult();
+			}
 		}),
 
-		// Auto clear: remove the issues of lines that are edited
-		vscode.workspace.onDidChangeTextDocument(event => store.refresh(event.document)),
+		vscode.workspace.onDidChangeTextDocument(event => {
+			// Auto clear: remove the issues of lines that are edited
+			store.refresh(event.document);
+			// Validation as you type (with a custom server only)
+			controller.onDidChange(event);
+		}),
+
+		vscode.window.onDidChangeActiveTextEditor(editor => controller.onDidChangeActiveEditor(editor)),
+
+		vscode.workspace.onDidCloseTextDocument(document => controller.onDidClose(document)),
 
 		vscode.workspace.onDidSaveTextDocument(document => controller.onDidSave(document)),
 
 		vscode.workspace.onDidChangeConfiguration(event => {
-			if (event.affectsConfiguration(`${CONFIG_SECTION}.languages`))
-				statusBar.update();
+			if (event.affectsConfiguration(CONFIG_SECTION)) {
+				updateContext();
+				status.update();
+				controller.onDidChangeConfiguration();
+			}
 		}),
 	);
+
+	// The extension is activated by opening an HTML or CSS file: validate it if validating as you type
+	controller.onDidChangeActiveEditor(vscode.window.activeTextEditor);
 
 	log.info('Web Validator (W3C Nu) activated');
 };

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { parseServerUrl, ServerSetting } from './server';
 import { IMessage } from './validator';
 
 /**
@@ -13,6 +14,21 @@ export const SUPPORTED_LANGUAGES = ['html', 'css'];
 
 export const getConfig = (): vscode.WorkspaceConfiguration =>
 	vscode.workspace.getConfiguration(CONFIG_SECTION);
+
+/**
+ * @return the validator server to use, from the serverUrl setting (the public server if empty)
+ */
+export const getServerSetting = (): ServerSetting =>
+	parseServerUrl(getConfig().get<string>('serverUrl', ''));
+
+/**
+ * Whether documents are validated as they are edited: only with a custom server (never the
+ * public one, which can't take a request every few seconds) and if validateOnChange is on
+ */
+export const isLiveValidationEnabled = (): boolean => {
+	const setting = getServerSetting();
+	return setting.ok && !setting.server.isPublic && getConfig().get<boolean>('validateOnChange', true);
+};
 
 /**
  * @return the languages the user has enabled for validation (webvalidator-nu.languages)

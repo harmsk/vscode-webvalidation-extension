@@ -1,5 +1,6 @@
 import * as assert from 'assert';
-import { describeFetchError, describeHttpError, describeInvalidResponse } from '../../requestErrors';
+import { describeFetchError, describeHttpError, describeInvalidResponse, describeRedirect } from '../../requestErrors';
+import { parseServerUrl, ValidatorServer } from '../../server';
 
 const fetchError = (code: string) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
 const timeoutError = () => Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
@@ -54,6 +55,40 @@ suite('Request error messages', () => {
 		const d = describeHttpError(400, 'Bad Request');
 		assert.match(d.message, /rejected the request \(HTTP 400 Bad Request\)/);
 		assert.ok(!d.retryable);
+	});
+
+	test('errors are "unreachable" without a response, "failed" with one', () => {
+		assert.strictEqual(describeFetchError(fetchError('ECONNREFUSED'), 30_000).kind, 'unreachable');
+		assert.strictEqual(describeFetchError(timeoutError(), 30_000).kind, 'unreachable');
+		assert.strictEqual(describeHttpError(503, '').kind, 'failed');
+		assert.strictEqual(describeInvalidResponse('x').kind, 'failed');
+	});
+
+	test('messages name a custom server and point at its setting', () => {
+		const setting = parseServerUrl('http://vnu:8888');
+		assert.ok(setting.ok);
+		const server: ValidatorServer = setting.server;
+
+		assert.match(describeFetchError(fetchError('ECONNREFUSED'), 30_000, server).message,
+			/Could not connect to vnu:8888\. Check that the validator server is running.*serverUrl/);
+		assert.match(describeFetchError(fetchError('ENOTFOUND'), 30_000, server).message, /Could not find vnu:8888\. Check the .*serverUrl/);
+		assert.match(describeFetchError(timeoutError(), 30_000, server).message, /The validator at vnu:8888 did not respond/);
+		assert.match(describeHttpError(503, '', null, server).message, /The validator at vnu:8888 is temporarily unavailable/);
+		assert.match(describeHttpError(404, 'Not Found', null, server).message, /serverUrl setting points to a W3C Nu validator/);
+		assert.match(describeInvalidResponse('x', server).message, /The validator at vnu:8888 sent back/);
+		for (const d of [describeFetchError(fetchError('ECONNREFUSED'), 30_000, server), describeHttpError(503, '', null, server)])
+			assert.doesNotMatch(d.message, /validator\.w3\.org|The W3C validator/);
+	});
+
+	test('a redirect of the public server points to the status page', () => {
+		const d = describeRedirect('https://status.w3.org/incidents/abc');
+		assert.match(d.message, /W3C validator is unavailable: requests are being redirected to https:\/\/status\.w3\.org\/incidents\/abc/);
+		assert.ok(d.retryable);
+		const setting = parseServerUrl('http://vnu:8888');
+		assert.ok(setting.ok);
+		const custom = describeRedirect('http://vnu:8888/login', setting.server);
+		assert.match(custom.message, /The validator at vnu:8888 redirected the request to http:\/\/vnu:8888\/login.*serverUrl/);
+		assert.ok(!custom.retryable);
 	});
 
 	test('invalid response', () => {

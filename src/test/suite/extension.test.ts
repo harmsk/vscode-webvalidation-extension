@@ -5,6 +5,7 @@ import { DIAGNOSTIC_SOURCE, DiagnosticStore, getSeverity, isHiddenSeverity, toDi
 import {
 	IMessage, isPartialHTML, requestValidation, unwrapPartialHTMLMessages, wrapPartialHTML,
 } from '../../validator';
+import { PUBLIC_SERVER } from '../../server';
 
 const openDocument = (content: string, language = 'html') =>
 	vscode.workspace.openTextDocument({ language, content });
@@ -245,7 +246,7 @@ suite('requestValidation()', () => {
 	test('a cancelled request reports "cancelled", not an error', async () => {
 		const controller = new AbortController();
 		controller.abort();
-		const outcome = await requestValidation('<p>x</p>', 'html', controller.signal);
+		const outcome = await requestValidation('<p>x</p>', 'html', PUBLIC_SERVER, controller.signal);
 		assert.strictEqual(outcome.kind, 'cancelled');
 	});
 });

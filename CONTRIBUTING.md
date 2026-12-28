@@ -27,10 +27,11 @@ On Linux without a display, use `xvfb-run -a npm test`. If you run it from VS Co
 ## Code overview
 
 - `src/extension.ts` - activation: creates the objects below and registers commands and events
-- `src/validation.ts` - `ValidationController`: runs validations (one per file at a time) and reports results
+- `src/validation.ts` - `ValidationController`: runs validations (one per file at a time, as you type with a custom server) and reports results
 - `src/validator.ts` - the request to the W3C Nu validator, and partial-HTML wrapping
+- `src/server.ts` - the validator server to use (the public one, or the `serverUrl` setting)
 - `src/diagnostics.ts` - `DiagnosticStore`: the issues of each file, shown as VS Code diagnostics, auto-cleared when their lines are edited
-- `src/statusBar.ts` - the status bar buttons
+- `src/languageStatus.ts` - the extension's entry in the language status (the `{}` next to "HTML"/"CSS" in the status bar)
 - `src/requestErrors.ts` - user-facing messages for request failures
 - `src/utils.ts` - settings helpers and validator position to VS Code range conversion
 

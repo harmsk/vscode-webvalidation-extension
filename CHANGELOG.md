@@ -4,6 +4,12 @@
 
 First release of the maintained fork, published as `harmsk.webvalidator-nu`.
 
+- New `webvalidator-nu.serverUrl` setting to use your own W3C Nu validator server (e.g. `vnu.jar` or the Docker image) instead of validator.w3.org. Files then stay on your machine, and the extension never falls back to the public server. See the README for a dev container setup.
+- Validate as you type (new `webvalidator-nu.validateOnChange` setting, on by default) when using your own server: files are validated about a second after you stop typing, and when they are opened. These validations don't show popups, and a server that can't be reached is shown in the language status (with at most one popup until it responds again).
+- **Status bar redesign:** the "W3C validation" and "Clear W3C validation" status bar buttons are replaced by:
+  - a **Validate** button (✓) in the editor title bar of HTML and CSS files;
+  - an entry in the language status (the `{}` next to "HTML"/"CSS" in the status bar), shown for HTML and CSS files only. It shows the server in use, the result for the current file (e.g. "2 errors, 1 warning"), a spinner while validating, and a warning with a **Retry** link when the server can't be reached. It can be pinned to the status bar.
+  - Clearing issues is still available from the Command Palette and the result popups.
 - New `webvalidator-nu.languages` setting to choose which file types are validated, e.g. `["html"]` to stop validating CSS files ([celian-rib#44](https://github.com/celian-rib/vscode-webvalidation-extension/issues/44)).
 - **Breaking:** settings and commands renamed from `webvalidator.*` to `webvalidator-nu.*`.
 - Security: TLS certificate verification is no longer disabled when contacting the W3C validator.
@@ -15,14 +21,15 @@ First release of the maintained fork, published as `harmsk.webvalidator-nu`.
 - Fix "document is not valid (0 errors)" notification when only hidden infos/warnings were found; hidden messages are no longer counted.
 - Fix W3C warnings being treated as infos (the Nu validator reports them as type `info` with subType `warning`), which made the `showWarning` setting ineffective.
 - When there are no errors but some warnings/infos, a warning notification now says the document is valid instead of showing an error.
-- `validationNotification: false` now also hides the progress popup and request-failure popups; failures are shown in the status bar instead (hover for the reason).
+- `validationNotification: false` now also hides the progress popup and request-failure popups; failures are shown in the language status instead.
 - Clearer error messages when the W3C validator can't be reached, explaining the likely cause (offline, firewall/proxy, HTTPS interception, timeout, rate limiting, service down, file too large) and what to do. Temporary failures offer a **Retry** button, and technical details are written to a new "Web Validator (W3C Nu)" log in the Output panel.
+- When the public validator is down and redirects requests to its status page, the error now says so and names the page, instead of reporting an unreadable response.
 - Fix missing closing parenthesis in the validation notification when infos are hidden.
 - Fix issues being highlighted in the wrong place: positions now use the validator's line/column numbers (previously an offset into a text snippet was used as the column, so most highlights were misplaced, and CSS ones often ended up past the end of the line).
 - Issues are now kept per file: validating or editing one file no longer clears or moves the issues of another, and switching files while a validation is running no longer drops or misplaces its results.
 - Validate on save now validates the file that was saved (not the active editor), and a new validation of a file cancels the previous one still in progress.
 - Problems panel shows "W3C Nu" as the source of each issue.
-- The clear button/command clears the issues of the current file.
+- The clear command clears the issues of the current file.
 - Commands are listed under "Web Validator" in the Command Palette.
 - The extension now activates only when an HTML or CSS file is opened.
 - Fix issues on the last line of a file being cleared when editing anywhere in the document.

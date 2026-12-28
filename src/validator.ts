@@ -1,8 +1,8 @@
 import {
-	describeFetchError, describeHttpError, describeInvalidResponse, RequestErrorDescription,
+	describeFetchError, describeHttpError, describeInvalidResponse, describeRedirect, RequestErrorDescription,
 } from './requestErrors';
+import { ValidatorServer } from './server';
 
-const W3C_API_URL = 'https://validator.w3.org/nu/?out=json';
 export const REQUEST_TIMEOUT_MS = 30_000;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const USER_AGENT = `vscode-webvalidator-nu/${require('../package.json').version}`;
@@ -37,14 +37,15 @@ export type ValidationOutcome =
 	| { kind: 'cancelled' };
 
 /**
- * Send a document's text to the W3C validator.
+ * Send a document's text to a W3C Nu validator server.
  * Partial HTML documents (without a doctype) are wrapped in a minimal page first,
  * and the line numbers of the returned messages are mapped back to the document.
  * @param text the document text
  * @param languageId "html" or "css"
+ * @param server the validator server to use
  * @param signal aborts the request (the outcome is then "cancelled")
  */
-export const requestValidation = async (text: string, languageId: string, signal?: AbortSignal): Promise<ValidationOutcome> => {
+export const requestValidation = async (text: string, languageId: string, server: ValidatorServer, signal?: AbortSignal): Promise<ValidationOutcome> => {
 	const isHTML = languageId.toLowerCase() === 'html';
 	const partial = isHTML && isPartialHTML(text);
 	const { content, addedLines } = partial ? wrapPartialHTML(text) : { content: text, addedLines: 0 };
@@ -64,7 +65,7 @@ export const requestValidation = async (text: string, languageId: string, signal
 	try {
 		let response: Response;
 		try {
-			response = await fetch(W3C_API_URL, {
+			response = await fetch(server.endpoint, {
 				method: 'POST',
 				headers: {
 					'Content-Type': `text/${languageId.toLowerCase()}; charset=utf-8`,
@@ -74,20 +75,31 @@ export const requestValidation = async (text: string, languageId: string, signal
 				signal: controller.signal,
 			});
 		} catch (error) {
-			return abortedOutcome() ?? { kind: 'error', error: describeFetchError(error, REQUEST_TIMEOUT_MS) };
+			return abortedOutcome() ?? { kind: 'error', error: describeFetchError(error, REQUEST_TIMEOUT_MS, server) };
 		}
 
 		if (!response.ok)
-			return { kind: 'error', error: describeHttpError(response.status, response.statusText, response.headers.get('Retry-After')) };
+			return { kind: 'error', error: describeHttpError(response.status, response.statusText, response.headers.get('Retry-After'), server) };
+
+		// e.g. the public validator redirects to a status page (HTML) when it is down
+		const contentType = response.headers.get('Content-Type') ?? '';
+		if (!/json/i.test(contentType)) {
+			return {
+				kind: 'error',
+				error: response.redirected
+					? describeRedirect(response.url, server)
+					: describeInvalidResponse(`content type is "${contentType}", not JSON`, server),
+			};
+		}
 
 		let data: { messages?: IMessage[] };
 		try {
 			data = await response.json() as { messages?: IMessage[] };
 		} catch (error) {
-			return abortedOutcome() ?? { kind: 'error', error: describeInvalidResponse(`body is not JSON: ${(error as Error).message}`) };
+			return abortedOutcome() ?? { kind: 'error', error: describeInvalidResponse(`body is not JSON: ${(error as Error).message}`, server) };
 		}
 		if (!Array.isArray(data?.messages))
-			return { kind: 'error', error: describeInvalidResponse('no "messages" list in the response') };
+			return { kind: 'error', error: describeInvalidResponse('no "messages" list in the response', server) };
 
 		const messages = partial
 			? unwrapPartialHTMLMessages(data.messages, addedLines, text.split(/\r?\n/).length)
@@ -100,7 +112,7 @@ export const requestValidation = async (text: string, languageId: string, signal
 
 	function abortedOutcome(): ValidationOutcome | undefined {
 		if (timedOut)
-			return { kind: 'error', error: describeFetchError(Object.assign(new Error('timeout'), { name: 'TimeoutError' }), REQUEST_TIMEOUT_MS) };
+			return { kind: 'error', error: describeFetchError(Object.assign(new Error('timeout'), { name: 'TimeoutError' }), REQUEST_TIMEOUT_MS, server) };
 		if (signal?.aborted)
 			return { kind: 'cancelled' };
 		return undefined;

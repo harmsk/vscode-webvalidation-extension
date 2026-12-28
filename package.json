@@ -40,6 +40,15 @@
 		"onLanguage:css"
 	],
 	"main": "./out/extension.js",
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "In untrusted workspaces, the workspace's webvalidator-nu.serverUrl setting is ignored, so a folder you open can't redirect your files to another server.",
+			"restrictedConfigurations": [
+				"webvalidator-nu.serverUrl"
+			]
+		}
+	},
 	"contributes": {
 		"commands": [
 			{
@@ -55,6 +64,15 @@
 				"icon": "$(notifications-clear)"
 			}
 		],
+		"menus": {
+			"editor/title": [
+				{
+					"command": "webvalidator-nu.startvalidation",
+					"when": "resourceLangId in webvalidator-nu.enabledLanguages",
+					"group": "navigation"
+				}
+			]
+		},
 		"configuration": [
 			{
 				"title": "Web Validator (W3C Nu)",
@@ -78,6 +96,17 @@
 							"css"
 						],
 						"markdownDescription": "Languages to validate. Remove `css` to validate only HTML files (CSS inside HTML `<style>` elements and `style` attributes is still checked as part of the HTML)."
+					},
+					"webvalidator-nu.serverUrl": {
+						"type": "string",
+						"default": "",
+						"format": "uri",
+						"markdownDescription": "URL of a [W3C Nu validator](https://validator.github.io/validator/) server to use instead of the public one at validator.w3.org, e.g. `http://localhost:8888` for a server started with `java -cp vnu.jar nu.validator.servlet.Main 8888`, or `http://vnu:8888` for the `ghcr.io/validator/validator` Docker image running as a dev container service. Leave empty to use the public server.\n\nWhile this is set, files are never sent to the public server, and they are validated as you type (see `#webvalidator-nu.validateOnChange#`)."
+					},
+					"webvalidator-nu.validateOnChange": {
+						"type": "boolean",
+						"default": true,
+						"markdownDescription": "Validate HTML/CSS files as you type, about a second after you stop. Only used when `#webvalidator-nu.serverUrl#` is set: the public server can't take a request every few seconds."
 					},
 					"webvalidator-nu.validateOnSave": {
 						"type": "boolean",
