@@ -1,6 +1,7 @@
 ## Project setup :
 
 - [Fork](https://github.com/harmsk/vscode-webvalidation-extension/fork) the project
+- Install [Node.js](https://nodejs.org/) 24.5 or newer (CI uses the current LTS, Node 26)
 - Install dependencies : `npm i`
 - Create your feature branch
 - Install the eslint vscode extension
@@ -15,7 +16,7 @@
 
 You can run the test suite: `npm run test`.
 
-To test on a specific VS Code version, e.g. the minimum supported one: `VSCODE_TEST_VERSION=1.96.0 npm test`.
+To test on a specific VS Code version, e.g. the minimum supported one: `VSCODE_TEST_VERSION=1.150.0 npm test`.
 
 On Linux without a display, use `xvfb-run -a npm test`. If you run it from VS Code's integrated terminal, `unset ELECTRON_RUN_AS_NODE` first.
 
